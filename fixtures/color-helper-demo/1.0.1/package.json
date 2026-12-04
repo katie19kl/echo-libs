@@ -1,0 +1,10 @@
+{
+  "name": "color-helper-demo",
+  "version": "1.0.1",
+  "description": "DEMO FIXTURE – simulates a compromised patch release. Harmless: it never runs in this pipeline (scripts are disabled) and only targets a reserved, non-resolvable .invalid host.",
+  "main": "index.js",
+  "scripts": {
+    "postinstall": "node setup.js"
+  },
+  "license": "MIT"
+}

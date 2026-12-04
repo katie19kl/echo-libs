@@ -1,0 +1,17 @@
+{
+  "name": "echo-npm-registry-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prototype: rebuild npm packages from source, screen them, backport CVE fixes at the pinned version, attest, and serve them from a private registry.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "pipeline": "node pipeline/run.ts",
+    "registry": "verdaccio --config registry/config.yaml --listen 4873"
+  },
+  "devDependencies": {
+    "verdaccio": "^6.1.6"
+  }
+}
