@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.6.0",
+  "id": "GHSA-c2qf-rxjj-qqgw",
+  "aliases": ["CVE-2022-25883"],
+  "summary": "semver vulnerable to Regular Expression Denial of Service",
+  "details": "Versions of the package semver before 7.5.2 on the 7.x branch, before 6.3.1 on the 6.x branch, and all other versions before 5.7.2 are vulnerable to Regular Expression Denial of Service (ReDoS) via the function new Range, when untrusted user data is provided as a range.",
+  "database_specific": { "severity": "HIGH", "cwe_ids": ["CWE-1333"], "note": "Snapshot vendored for offline demo runs; source: GitHub Advisory Database / OSV." },
+  "affected": [
+    {
+      "package": { "ecosystem": "npm", "name": "semver" },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            { "introduced": "0" }, { "fixed": "5.7.2" },
+            { "introduced": "6.0.0" }, { "fixed": "6.3.1" },
+            { "introduced": "7.0.0" }, { "fixed": "7.5.2" }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    { "type": "ADVISORY", "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-25883" },
+    { "type": "FIX", "url": "https://github.com/npm/node-semver/pull/564" }
+  ]
+}

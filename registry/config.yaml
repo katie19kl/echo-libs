@@ -1,0 +1,25 @@
+# Echo private npm registry (prototype) – Verdaccio.
+# Rebuilt, verified packages are published here. Everything else follows the fallback policy:
+#   upstream-fallback (default here): proxied from npmjs, reported as "not rebuilt" in the coverage report
+#   block: remove the `proxy: npmjs` line under '**'
+storage: ../out/registry-storage
+auth:
+  htpasswd:
+    file: ../out/registry-storage/htpasswd
+    max_users: 10
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+packages:
+  # Packages Echo rebuilds: never proxied, so customers always get the Echo build.
+  'semver':
+    access: $all
+    publish: $authenticated
+  'color-helper-demo':
+    access: $all
+    publish: $authenticated
+  '**':
+    access: $all
+    publish: $authenticated
+    proxy: npmjs
+log: { type: stdout, format: pretty, level: warn }

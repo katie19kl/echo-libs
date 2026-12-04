@@ -1,0 +1,29 @@
+name: Echo npm prototype – end-to-end demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Ubuntu 24.04 restricts unprivileged user namespaces; allow them so builds run without network.
+      - name: Enable network-isolated builds
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: Run pipeline
+        run: make demo
+      - name: Upload report and artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: echo-demo-report
+          path: |
+            out/report.html
+            out/results.json
+            out/artifacts/

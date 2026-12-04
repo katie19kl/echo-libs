@@ -1,0 +1,7 @@
+{
+  "name": "color-helper-demo",
+  "version": "1.0.0",
+  "description": "DEMO FIXTURE – a tiny clean helper (hex → rgb).",
+  "main": "index.js",
+  "license": "MIT"
+}
