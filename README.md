@@ -23,6 +23,7 @@ open out/report.html
 | Isolated build | E2 | `npm pack` inside a network namespace: no network, no secrets, scripts disabled | ✔ |
 | Verify | E2 | Compare the rebuild with the tarball npm serves, file by file → explicit **trust level** | all 47 code files identical (`partial`: npm's tarball also has `CHANGELOG.md`) |
 | Screen | E3 | Static, install-behavior, network, credential and version-diff signals, weighted in context | semver: pass · demo release: **block** |
+| Detect | E4 | Match the package against known advisories (OSV), then look up an engineer-approved backport; none → queued for an engineer | CVE-2022-25883 (HIGH) → patch available |
 | Backport + test | E4 | Apply the fix to 7.0.0, rebuild, run the upstream regression test and a differential test | ReDoS: **>5 s → ~2 ms**; 604 fixture cases, **0** behavior changes |
 | Attest | E5 | CycloneDX SBOM, SLSA provenance (signed, DSSE), OpenVEX `fixed` — all bound to the content digest | shipped in `package/.echo/` |
 | Gate + registry | E6 | Publish only what passed; everything else follows the fallback policy | semver published · demo release blocked |
@@ -49,9 +50,9 @@ low-weight signal, passes); the demo release adds an install script that reads t
 ```
 pipeline/            TypeScript, run directly by Node (no build step)
   run.ts             orchestrator (Echo side + customer side)
-  catalog.ts         build recipes: source, tag, patches
-  steps/             intake · build · verify · screen · remediate
-  lib/               attest (SBOM, provenance, VEX, signing) · registry (Verdaccio) · util
+  catalog.ts         build recipes (source, tag) + library of engineer-approved backports
+  steps/             intake · build · verify · screen · detect · remediate
+  lib/               advisories (OSV matching) · attest (SBOM, provenance, VEX, signing) · registry (Verdaccio) · util
   scan.ts            customer-side scanner that understands signed Echo metadata
   report.ts          HTML report
 patches/semver/      the backport (upstream fix npm/node-semver#564 adapted to 7.0.0)
