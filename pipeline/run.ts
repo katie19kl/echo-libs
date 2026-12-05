@@ -10,6 +10,7 @@ import { applyPatch, fetchPublished, fetchSource, isolatedBuild, isolationMode }
 import { verifyAgainstPublished, type VerifyResult } from './steps/verify.ts'
 import { screenPackage, type ScreenResult } from './steps/screen.ts'
 import { testRemediation, type RemediationResult } from './steps/remediate.ts'
+import { detect, type Detection } from './steps/detect.ts'
 import { contentDigest, loadOrCreateKeys, provenanceStatement, sbom, signDsse, vex, type BuildFacts } from './lib/attest.ts'
 import { REGISTRY, addMetadata, publish, publisherNpmrc, startRegistry } from './lib/registry.ts'
 import { scanInstalled, type Finding } from './scan.ts'
@@ -21,6 +22,7 @@ export type PackageResult = {
   source: string
   verify: VerifyResult
   screen: ScreenResult
+  detections: Detection[]
   remediation?: RemediationResult
   digest?: string
   integrity?: string
@@ -87,13 +89,19 @@ async function processPackage (r: Recipe, isolation: ReturnType<typeof isolation
   for (const s of screen.signals) info(`signal [${s.layer}] ${s.file}: ${s.detail} (+${s.weight})`)
   ;(screen.verdict === 'pass' ? ok : bad)(`verdict: ${screen.verdict} (score ${screen.score})`)
 
-  const result: PackageResult = { name: r.name, version: r.version, source: r.source.kind === 'git' ? `${r.source.repo}#${r.source.tag}` : r.source.dir, verify, screen, gate: { decision: 'publish', reasons: [] } }
+  log(`${id}: detect known vulnerabilities (OSV advisories) → look up approved backports`)
+  const detections = detect(r.name, r.version)
+  if (!detections.length) ok('no known vulnerabilities for this version')
+  for (const d of detections) (d.patch ? ok : warn)(`${d.cve} (${d.advisory}, ${d.severity}) → ${d.status}`)
+  const patches = detections.flatMap(d => d.patch ? [d.patch] : [])
+
+  const result: PackageResult = { name: r.name, version: r.version, source: r.source.kind === 'git' ? `${r.source.repo}#${r.source.tag}` : r.source.dir, verify, screen, detections, gate: { decision: 'publish', reasons: [] } }
   let artifact = rebuilt
 
-  if (r.patches.length && screen.verdict !== 'block') {
-    log(`${id}: backport ${r.patches.map(p => p.id).join(', ')} → rebuild → test`)
+  if (patches.length && screen.verdict !== 'block') {
+    log(`${id}: backport ${patches.map(p => p.id).join(', ')} → rebuild → test`)
     let patchedSrc = src.dir
-    for (const p of r.patches) { patchedSrc = applyPatch(patchedSrc, p.file, `${r.name}-${p.id}`); ok(`applied ${p.file}`) }
+    for (const p of patches) { patchedSrc = applyPatch(patchedSrc, p.file, `${r.name}-${p.id}`); ok(`applied ${p.file}`) }
     artifact = isolatedBuild(patchedSrc, `${r.name}-patched`, isolation)
     result.remediation = testRemediation(published ?? rebuilt, artifact, src.dir)
     const t = result.remediation
@@ -119,11 +127,11 @@ async function processPackage (r: Recipe, isolation: ReturnType<typeof isolation
     const facts: BuildFacts = {
       name: r.name, version: r.version, digest,
       sourceRepo: r.source.kind === 'git' ? r.source.repo : 'local', sourceTag: r.source.kind === 'git' ? r.source.tag : '-', sourceCommit: src.commit,
-      patches: r.patches.map(p => ({ id: p.id, ghsa: p.ghsa, upstreamFix: p.upstreamFix, patchSha256: sha256(readFileSync(join(ROOT, p.file))) })),
+      patches: patches.map(p => ({ id: p.id, ghsa: p.ghsa, upstreamFix: p.upstreamFix, patchSha256: sha256(readFileSync(join(ROOT, p.file))) })),
       trust: verify.trust, isolation, screening: `${screen.verdict} (score ${screen.score})`
     }
     const files: Record<string, unknown> = { 'sbom.cdx.json': sbom(facts), 'provenance.dsse.json': signDsse(provenanceStatement(facts), keys) }
-    if (r.patches.length) files['vex.openvex.json'] = vex(facts)
+    if (patches.length) files['vex.openvex.json'] = vex(facts)
     const out = join(OUT, 'artifacts', `${r.name}-${r.version}.tgz`)
     fresh(join(OUT, 'artifacts', r.name)); rmSync(out, { force: true })
     artifact = addMetadata(artifact, pkgDir, files, out)

@@ -31,7 +31,7 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1f2f4;
 <h1>Echo npm Registry – prototype run</h1>
 <p class="sub">semver@7.0.0 (CVE-2022-25883) rebuilt from source, patched in place, attested, and served to a customer app with one <code>.npmrc</code> line. Run started ${esc(r.startedAt)}.</p>
 
-<div class="flow"><span>lockfile intake</span>→<span>fetch source</span>→<span>isolated build</span>→<span>verify vs npm</span>→<span>malware screen</span>→<span>backport + test</span>→<span>SBOM · provenance · VEX</span>→<span>gate</span>→<span>private registry</span>→<span>customer install</span></div>
+<div class="flow"><span>lockfile intake</span>→<span>fetch source</span>→<span>isolated build</span>→<span>verify vs npm</span>→<span>malware screen</span>→<span>detect CVEs</span>→<span>backport + test</span>→<span>SBOM · provenance · VEX</span>→<span>gate</span>→<span>private registry</span>→<span>customer install</span></div>
 
 <h2>Outcome</h2>
 <div class="grid">
@@ -46,7 +46,7 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1f2f4;
 ${r.packages.map((p: any) => `<tr><td><b>${esc(p.name)}@${esc(p.version)}</b><br><span class="label">${esc(p.source)}</span></td>
 <td>${pill(p.verify.trust, p.verify.trust === 'verified' ? 'good' : p.verify.trust === 'partial' ? 'warn' : 'neutral')}<br>${esc(p.verify.note)}</td>
 <td>${pill(p.screen.verdict + ' · score ' + p.screen.score, p.screen.verdict === 'pass' ? 'good' : p.screen.verdict === 'review' ? 'warn' : 'bad')}<br>${p.screen.signals.map((s: any) => `${esc(s.layer)}: ${esc(s.detail)} <span class="label">${esc(s.file)}</span>`).join('<br>') || 'no signals'}</td>
-<td>${p.remediation ? `regression: ${p.remediation.regression.ok ? 'pass' : 'FAIL'}<br>differential: ${p.remediation.compatibility.differences} diffs` : '–'}</td>
+<td>${(p.detections ?? []).map((d: any) => `detected ${esc(d.cve)} (${esc(d.severity)})<br>${esc(d.status)}`).join('<br>') || 'no known CVEs'}${p.remediation ? `<br>regression: ${p.remediation.regression.ok ? 'pass' : 'FAIL'}<br>differential: ${p.remediation.compatibility.differences} diffs` : ''}</td>
 <td>${pill(p.gate.decision, p.gate.decision === 'publish' ? 'good' : 'bad')}<br>${esc(p.gate.reasons.join('; '))}</td></tr>`).join('')}
 </table>
 <p class="sub">Signals are weighted; context decides. semver reads <code>process.env.NODE_DEBUG</code> (one low-weight signal, passes). The demo release adds an install script that reads the environment and calls the network (blocked).</p>
